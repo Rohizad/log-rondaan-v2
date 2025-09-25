@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <!-- Paparan penuh & elak auto-zoom -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CoPS – Paparan Penuh</title>
+  <style>
+    /* Reset asas: penuh skrin, tiada margin */
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #000;             /* tepi gelap jika ada gap */
+    }
+    /* Bekas iframe memenuhi viewport dinamik pada mobile */
+    .frame-wrap {
+      height: 100dvh;               /* dynamic viewport unit (Android/iOS) */
+      width: 100vw;
+      overflow: hidden;
+      position: relative;
+      background: #000;
+    }
+    /* Iframe 100% */
+    .frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #fff;             /* elak kilat hitam putih */
+    }
+    /* Bar fallback terapung (jika perlu) */
+    .fallback-bar {
+      position: absolute;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0) + 12px);
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      font-size: 14px;
+      display: none; /* hanya dipapar jika kita deteksi isu izin */
+      z-index: 10;
+    }
+    .fallback-bar a {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      background: #0b5ed7;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-left: 8px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame-wrap">
+    <!-- 🔁 GANTIKAN IFRAME_SRC DENGAN WEB APP ANDA -->
+    <iframe
+      id="copsembed"
+      src="https://script.google.com/macros/s/AKfycbyBbcu5U2VhI9-zv0478VbvSr1xGRIBk2lygkATrCd0bMKOtpu1e6QJ7RyBFCQrsgIKdw/exec"
+      allow="geolocation; fullscreen; clipboard-write"
+      allowfullscreen
+      referrerpolicy="no-referrer"
+      loading="eager">
+    </iframe>
+
+    <!-- Fallback: jika polisi masih sekat geolokasi di host anda -->
+    <div id="fallback" class="fallback-bar">
+      Geolokasi mungkin disekat dalam embed. 
+      <a id="openNew" target="_blank" rel="noopener">Buka dalam Tab Baharu</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const iframe = document.getElementById('copsembed');
+      const fb = document.getElementById('fallback');
+      const openNew = document.getElementById('openNew');
+      openNew.href = iframe.src;
+
+      // Cuba uji geolokasi pada frame induk untuk beri petunjuk awal kepada pengguna.
+      // (Izin sebenar tetap dinilai pada frame yang minta, tapi ini bantu kesan polisi ketat di host.)
+      if (!('geolocation' in navigator)) {
+        fb.style.display = 'block';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        () => {
+          // OK di parent – embed sepatutnya berfungsi jika host hormati attribute allow="geolocation"
+          // Tidak paparkan fallback bar
+        },
+        (err) => {
+          const msg = (err && err.message || '').toLowerCase();
+          if (msg.includes('permission') || msg.includes('denied') || msg.includes('policy')) {
+            fb.style.display = 'block';
+          }
+        },
+        { maximumAge: 10000, timeout: 5000 }
+      );
+
+      // Optional: laraskan semula tinggi bila orientation berubah (iOS/Android UI bar)
+      const setH = () => {
+        // beberapa pelayar lama belum sokong 100dvh; fallback ke innerHeight
+        document.querySelector('.frame-wrap').style.height = (window.innerHeight || document.documentElement.clientHeight) + 'px';
+      };
+      // Guna sekali, dan juga pada resize/orientation
+      setH();
+      window.addEventListener('orientationchange', setH);
+      window.addEventListener('resize', setH);
+    })();
+  </script>
+</body>
+</html>
